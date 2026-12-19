@@ -29,18 +29,56 @@ main{max-width:1320px;margin:auto;display:grid;grid-template-columns:minmax(0,1f
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
 .frame{position:relative;border-radius:22px;overflow:hidden;background:#7cc8f2;box-shadow:0 0 0 6px var(--card),0 14px 0 6px var(--line)}
 canvas{display:block;width:100%;aspect-ratio:16/10;touch-action:none;user-select:none;-webkit-user-select:none}
-#act{position:absolute;right:16px;bottom:16px;min-width:92px;height:72px;border-radius:36px;border:0;background:var(--acc);color:#fff;font-size:20px;padding:0 18px;box-shadow:0 5px 0 #c94a2f;cursor:pointer}
+#pad{display:flex;align-items:center;gap:12px;margin-top:20px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;margin:0}
+#stick{display:none;width:150px;height:150px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 4px var(--line);position:relative;flex:none;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--acc);box-shadow:0 4px 0 #c94a2f;pointer-events:none}
+#act{min-width:120px;height:64px;border-radius:32px;font-size:21px;box-shadow:0 5px 0 #c94a2f;touch-action:none}
 #act:active{transform:translateY(3px);box-shadow:0 2px 0 #c94a2f}
-#toasts{position:absolute;left:50%;top:58px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;width:90%}
+#mini{display:none}
+#toasts{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92%,520px);z-index:90}
+body[data-touch] #stick{display:block}
+body[data-touch] #act{width:112px;height:112px;border-radius:50%;font-size:22px;padding:0}
+body[data-touch] #pad{flex-wrap:wrap;justify-content:space-between}
+body[data-touch] #pad .bar{order:3;flex-basis:100%}
+body[data-touch] button{touch-action:manipulation}
+#infoBtn{display:none}
+#infoBtn[hidden]{display:none!important}
+body[data-mode=narrow] header h1{font-size:32px}
+body[data-mode=port],body[data-mode=land]{overflow:hidden}
+body[data-mode=port] .game,body[data-mode=land] .game{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body[data-mode=port] .frame,body[data-mode=land] .frame{grid-area:frame;width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}
+body[data-mode=port] canvas,body[data-mode=land] canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+body[data-mode=port] #pad,body[data-mode=land] #pad{display:contents}
+body[data-mode=port] #infoBtn,body[data-mode=land] #infoBtn{display:inline-block}
+body[data-mode=port] #where,body[data-mode=land] #where{display:none}
+body[data-mode=port] #pad .bar,body[data-mode=land] #pad .bar{grid-area:bar;flex:none;order:0;margin:8px 10px;gap:6px}
+body[data-mode=port] #pad .bar button,body[data-mode=land] #pad .bar button{min-height:40px;font-size:15px;padding:0 12px}
+body[data-mode=port] #mini,body[data-mode=land] #mini{display:block;grid-area:mini;margin:8px 10px;background:var(--card);border-radius:14px;padding:6px 12px;font:15px/1.6 "Jua",sans-serif;text-align:center;align-self:start}
+#mini span{white-space:nowrap}
+body[data-mode=port] #mini span+span::before{content:" · "}
+body[data-mode=land] #mini span{display:block}
+body[data-mode=port] .game{grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar mini" "frame frame" "stick act"}
+body[data-mode=port] #stick{grid-area:stick;justify-self:start;margin:12px 0 12px 20px}
+body[data-mode=port] #act{grid-area:act;justify-self:end;align-self:center;margin:12px 20px 12px 0}
+body[data-mode=land] .game{grid-template-columns:var(--side,160px) minmax(0,1fr) var(--side,160px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar frame mini" "stick frame act"}
+body[data-mode=land] #pad .bar{flex-direction:column;align-self:start;align-items:stretch}
+body[data-mode=land] #stick{grid-area:stick;width:136px;height:136px;margin-bottom:14px}
+body[data-mode=land] #act{grid-area:act;width:104px;height:104px;margin-bottom:14px}
+body[data-mode=port] #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom) + 190px)}
+body[data-mode=land] #toasts{top:auto;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(56%,460px)}
+body[data-touch] .toast{font-size:15px;padding:6px 14px}
 .toast{background:rgba(18,48,74,.9);color:#fff;border-radius:14px;padding:8px 16px;font-family:"Jua",sans-serif;font-size:17px;text-align:center;animation:tin .25s ease-out}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
-#modal{position:absolute;inset:0;background:rgba(10,30,50,.45);display:grid;place-items:center;padding:12px}
+#modal{position:fixed;inset:0;z-index:100;background:rgba(10,30,50,.5);display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
 #modal[hidden]{display:none}
-.box{background:var(--card);color:var(--ink);border-radius:20px;padding:18px 20px;width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.box{background:var(--card);color:var(--ink);border-radius:20px;padding:18px 18px;width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 0 rgba(0,0,0,.15)}
 .box h2{margin:0 0 4px;font-size:28px;line-height:1.1}
+.box h3{margin:14px 0 4px;font-size:19px}
 .box .who{margin:0 0 12px;opacity:.85}
 .row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.row>div{flex:1}
 .row b{font-family:"Jua",sans-serif;font-weight:400;font-size:18px}
 .row small{font-size:14px;opacity:.8}
 .need{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;margin-top:2px}
@@ -50,7 +88,6 @@ button.alt{background:var(--soft);color:var(--ink)}
 button:disabled{background:var(--soft);color:var(--ink);opacity:.5;cursor:default}
 button:focus-visible{outline:3px solid #ffcf3a;outline-offset:2px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}
 .bar .k{font-size:18px;margin-left:auto}
 aside{display:grid;gap:14px;align-content:start}
 aside section{background:var(--card);border-radius:18px;padding:14px 16px}
@@ -82,18 +119,21 @@ ul.help{margin:0;padding-left:18px;font-size:15px}
   <div id="hud"></div>
 </header>
 <main class="band">
-  <section>
+  <section class="game">
     <div class="frame">
       <canvas id="cv" aria-label="표류섬 게임 화면"></canvas>
-      <button id="act" type="button">행동</button>
-      <div id="toasts" aria-live="polite"></div>
-      <div id="modal" hidden></div>
     </div>
-    <div class="bar">
-      <button id="bagBtn" class="alt" type="button">가방</button>
-      <button id="quitBtn" class="alt" type="button" hidden>섬으로 돌아가기</button>
-      <button id="cancelBtn" class="alt" type="button" hidden>배치 취소</button>
-      <span class="k" id="where">내 섬</span>
+    <div id="pad">
+      <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+      <div class="bar">
+        <button id="bagBtn" class="alt" type="button">가방</button>
+        <button id="infoBtn" class="alt" type="button">섬 정보</button>
+        <button id="quitBtn" class="alt" type="button" hidden>섬으로 돌아가기</button>
+        <button id="cancelBtn" class="alt" type="button" hidden>배치 취소</button>
+        <span class="k" id="where">내 섬</span>
+      </div>
+      <div id="mini"></div>
+      <button id="act" type="button">행동</button>
     </div>
   </section>
   <aside>
@@ -102,8 +142,9 @@ ul.help{margin:0;padding-left:18px;font-size:15px}
     <section><h2>테마 구역</h2><div id="zones"></div></section>
     <section><h2>조작</h2>
       <ul class="help">
-        <li>이동: 방향키 또는 WASD, 화면을 끌면 조이스틱</li>
-        <li>행동: 스페이스 또는 E, 오른쪽 아래 버튼</li>
+        <li>이동: 방향키 또는 WASD, 폰에서는 왼쪽 조이스틱</li>
+        <li>행동: 스페이스 또는 E, 폰에서는 오른쪽 큰 버튼</li>
+        <li>폰을 가로로 돌리면 화면이 더 넓어져요</li>
         <li>원정과 바람컵에서 행동은 밀치기, 점프, 대시로 바뀝니다</li>
         <li>창 닫기: Esc</li>
       </ul>
@@ -114,6 +155,8 @@ ul.help{margin:0;padding-left:18px;font-size:15px}
   <span>데모 규칙: 본편의 16인 바람컵은 8인(봇 7명)으로, 작물 시간은 수십 초로 줄였어요. 진행은 이 브라우저에만 저장됩니다.</span>
   <button id="resetBtn" class="alt" type="button">처음부터 다시</button>
 </footer>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" hidden></div>
 
 <script>
 {
@@ -122,9 +165,21 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const FONT='"Jua","Gowun Dodum",sans-serif';
-let dpr=1;
-function fit(){dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
-fit();addEventListener('resize',fit);
+let dpr=1,VW=W,VH=H,mode='desk',camSnap=true;
+const cam={x:0,y:0};
+function fit(){
+ const coarse=matchMedia('(pointer:coarse)').matches,vw=innerWidth,vh=innerHeight;
+ mode=coarse?(vw>vh&&vh<600?'land':vw<760?'port':'desk'):document.documentElement.clientWidth<640?'narrow':'desk';
+ document.body.dataset.mode=mode;if(coarse)document.body.dataset.touch='1';else delete document.body.dataset.touch;
+ if(mode==='land')document.body.style.setProperty('--side',Math.max(150,Math.round(vw*.18))+'px');
+ if(mode==='port'||mode==='land'){cv.style.aspectRatio='';const cw=cv.clientWidth||vw,ch=cv.clientHeight||vh*.6;
+  if(mode==='port'){VW=520;VH=Math.round(520*ch/cw)}else{VH=Math.round(clamp(ch/.85,340,600));VW=Math.round(VH*cw/ch)}}
+ else{if(mode==='narrow'){VW=520;VH=560}else{VW=W;VH=H}cv.style.aspectRatio=VW+'/'+VH}
+ dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);camSnap=true}
+function camFollow(tx,ty,snap){const x=VW>=W?(W-VW)/2:clamp(tx-VW/2,0,W-VW),y=VH>=H?(H-VH)/2:clamp(ty-VH/2,0,H-VH);if(snap){cam.x=x;cam.y=y}else{cam.x+=(x-cam.x)*.14;cam.y+=(y-cam.y)*.14}}
+function world(){cx.setTransform(dpr,0,0,dpr,-cam.x*dpr,-cam.y*dpr)}
+function hud(){cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));
 
 /* ---------- data ---------- */
 const ITEMS={wood:{n:'나무',g:'흔함'},stone:{n:'돌',g:'흔함'},cotton:{n:'구름솜',g:'좋음'},dust:{n:'별가루',g:'드묾'},wheat:{n:'구름밀',g:'작물'},berry:{n:'별딸기',g:'작물'},seedW:{n:'구름밀 씨앗',g:'씨앗'},seedB:{n:'별딸기 씨앗',g:'씨앗'},lunch:{n:'원정 도시락',g:'소모품'}};
@@ -165,6 +220,8 @@ function toast(m){const d=document.createElement('div');d.className='toast';d.te
 function ui(){
  const l=level(),lo=LV[l-1],hi=LV[l]??LV[LV.length-1];
  $('hud').innerHTML=`<span class="chip"><i class="ic-star"></i>별조각 ${S.star}</span><span class="chip"><i class="ic-tok"></i>대전 토큰 ${S.token}</span><span class="chip"><i class="ic-seed"></i>씨앗빛 ${S.sl} · 섬 Lv${l}</span>`;
+ $('mini').innerHTML=`<span>별조각 ${S.star}</span><span>토큰 ${S.token}</span><span>섬 Lv${l}</span>`;
+ if(modalKind==='info')openInfo();
  const pct=l>=LV.length?100:Math.round((S.sl-lo)/(hi-lo)*100);
  $('lvl').innerHTML=`<div class="t"><b class="k" style="font-size:20px">섬 레벨 ${l}</b> <small>${l>=LV.length?'최고 레벨':`다음 레벨까지 씨앗빛 ${hi-S.sl}`}</small></div><div class="meter"><b style="width:${pct}%"></b></div><small>${l<LV.length?'다음 보상: '+PERK[l+1]:'모든 보상을 받았어요'}</small>`;
  ensureQ();
@@ -188,17 +245,25 @@ addEventListener('keydown',e=>{
  if((k===' '||k==='e'||k==='enter')&&!e.repeat){e.preventDefault();act()}
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null});
-function toLocal(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
-cv.addEventListener('pointerdown',e=>{if(modalOpen)return;const p=toLocal(e);joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId)});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;sj=null;knob.style.transform=''});
+function toLocal(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*VW,y:(e.clientY-r.top)/r.height*VH}}
+cv.addEventListener('pointerdown',e=>{if(modalOpen)return;const p=toLocal(e);joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(joy&&joy.id===e.pointerId){const p=toLocal(e);joy.x=p.x;joy.y=p.y}});
 const jend=e=>{if(joy&&joy.id===e.pointerId)joy=null};
 cv.addEventListener('pointerup',jend);cv.addEventListener('pointercancel',jend);
 function inputDir(){
  let x=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),y=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+ if(sj&&sj.m>.15){x=sj.x;y=sj.y}
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=hyp(dx,dy);if(l>8){const m=Math.min(1,l/50);x=dx/l*m;y=dy/l*m}}
  const l=hyp(x,y);if(l>1){x/=l;y/=l}return[x,y]}
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();if(!modalOpen)act()});
+const stick=$('stick'),knob=$('knob');let sj=null;
+function moveStick(e){const r=stick.getBoundingClientRect(),R=r.width/2,dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R),l=hyp(dx,dy)||1,lim=R*.62,m=Math.min(1,l/lim);sj.x=dx/l*m;sj.y=dy/l*m;sj.m=m;knob.style.transform=`translate(${dx/l*Math.min(l,lim)}px,${dy/l*Math.min(l,lim)}px)`}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();try{stick.setPointerCapture(e.pointerId)}catch(_){};sj={id:e.pointerId,x:0,y:0,m:0};moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(sj&&sj.id===e.pointerId)moveStick(e)});
+const send=e=>{if(sj&&sj.id===e.pointerId){sj=null;knob.style.transform=''}};
+stick.addEventListener('pointerup',send);stick.addEventListener('pointercancel',send);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad,canvas'))e.preventDefault()});
 $('act').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()}});
 
 /* ---------- drawing helpers ---------- */
@@ -206,7 +271,7 @@ function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function ell(x,y,a,b,rot=0){cx.beginPath();cx.ellipse(x,y,a,b,rot,0,Math.PI*2)}
 function circ(x,y,r){cx.beginPath();cx.arc(x,y,r,0,Math.PI*2)}
-function label(t,x,y,size=15,col='#12304a',out='#ffffff'){cx.font=`${size}px ${FONT}`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=Math.max(3,size/4);cx.strokeStyle=out;cx.strokeText(t,x,y);cx.fillStyle=col;cx.fillText(t,x,y)}
+function label(t,x,y,size=15,col='#12304a',out='#ffffff',al='center'){cx.font=`${size}px ${FONT}`;cx.textAlign=al;cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=Math.max(3,size/4);cx.strokeStyle=out;cx.strokeText(t,x,y);cx.fillStyle=col;cx.fillText(t,x,y)}
 function shadow(x,y,r){cx.fillStyle='rgba(20,40,60,.22)';ell(x,y,r,r*.32);cx.fill()}
 function star(x,y,r,col){cx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}cx.closePath();cx.fillStyle=col;cx.fill()}
 function blob(x,y,r,col,o={}){
@@ -285,7 +350,7 @@ function placeHere(){const f=S.furn.find(x=>x.uid===IS.placing);if(!f){cancelPla
  const n=S.furn.filter(x=>x.placed&&RID[x.id].th===r.th).length;if(n>=3&&!S.zones.includes(r.th)){S.zones.push(r.th);addSL(50);toast(`${THEMES[r.th].n} 구역 완성! 씨앗빛 +50`)}
  cancelPlace();save()}
 
-function drawSky(top,bot){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+function drawSky(top,bot){hud();const g=cx.createLinearGradient(0,0,0,VH);g.addColorStop(0,top);g.addColorStop(1,bot);cx.fillStyle=g;cx.fillRect(0,0,VW,VH);world()}
 function drawCloud(x,y,s,col){cx.fillStyle=col;for(const[a,b,r]of[[-40,6,22],[-14,-6,30],[18,-2,26],[42,8,18],[0,12,26]]){circ(x+a*s,y+b*s,r*s);cx.fill()}}
 function drawIsland(t){
  drawSky('#6fc0f0','#d6f0ff');
@@ -321,7 +386,7 @@ function drawIsland(t){
  if(IS.placing!=null){const f=S.furn.find(x=>x.uid===IS.placing),{tx,ty}=placeTile(),why=tileFree(tx,ty);cx.strokeStyle=why?'#ff6b4a':'#2f8a4a';cx.lineWidth=3;rr(tx*T+3,ty*T+3,42,42,10);cx.stroke();if(f){cx.globalAlpha=.6;drawFurn(f.id,tx*T+24,ty*T+28,t);cx.globalAlpha=1}label(why||'여기에 놓기',tx*T+24,ty*T-6,14,why?'#c2412a':'#2f6a3a')}
  else{const tg=islandTarget();if(tg){const x=tg.k==='st'?tg.s.x:tg.k==='plot'?plotPos(tg.i).tx*T+24:tg.f.tx*T+24,y=tg.k==='st'?tg.s.y-52:tg.k==='plot'?plotPos(tg.i).ty*T-6:tg.f.ty*T-4;bubble(tg.v,x,y)}}
 }
-function bubble(t,x,y){cx.font=`16px ${FONT}`;const w=cx.measureText(t).width+22;x=clamp(x,w/2+4,W-w/2-4);cx.fillStyle='rgba(18,48,74,.88)';rr(x-w/2,y-15,w,30,15);cx.fill();cx.beginPath();cx.moveTo(x-6,y+14);cx.lineTo(x+6,y+14);cx.lineTo(x,y+21);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y+1)}
+function bubble(t,x,y){cx.font=`16px ${FONT}`;const w=cx.measureText(t).width+22;x=clamp(x,cam.x+w/2+4,cam.x+VW-w/2-4);cx.fillStyle='rgba(18,48,74,.88)';rr(x-w/2,y-15,w,30,15);cx.fill();cx.beginPath();cx.moveTo(x-6,y+14);cx.lineTo(x+6,y+14);cx.lineTo(x,y+21);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y+1)}
 function drawCrop(p,x,y,t){const g=growth(p),w=p.c==='seedW';
  if(g<.3){cx.fillStyle='#5fb052';ell(x-5,y-4,6,3,-.5);cx.fill();ell(x+5,y-4,6,3,.5);cx.fill()}
  else if(w){const h=8+g*18,col=g>=1?'#e8bf4f':'#79c25e';cx.strokeStyle=col;cx.lineWidth=3;for(const dx of[-10,-3,4,11]){cx.beginPath();cx.moveTo(x+dx,y+6);cx.lineTo(x+dx+Math.sin(t*2+dx)*2,y+6-h);cx.stroke();if(g>=1){cx.fillStyle='#f2d27a';ell(x+dx+Math.sin(t*2+dx)*2,y+4-h,3.5,7);cx.fill()}}}
@@ -371,7 +436,7 @@ function openDock(){openModal(`<h2>원정: 잿안개 해역</h2><p class="who">�
 function openCup(){openModal(`<h2>바람컵</h2><p class="who">8명이 겨루는 파티 대전 (본편은 16명). 1라운드에서 4명이 살아남으면 결승!</p>
  <ul class="help"><li>1라운드 떨어지는 타일: 밟은 타일은 잠시 뒤 떨어져요. 행동 버튼은 점프</li><li>결승 구름 왕관 잡기: 왕관을 오래 들고 있는 사람이 우승. 행동 버튼은 대시, 왕관 든 사람에 부딪히면 빼앗아요</li><li>보상: 1등 별조각 150, 토큰 30 · 2등 100, 20 · 3~4등 70, 15 · 그 밖 30, 6</li></ul>
  <div class="btns">${close}<button data-act="cup" type="button">출전</button></div>`)}
-$('modal').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b){if(e.target===$('modal')&&modalKind!=='result'&&modalKind!=='intro')closeModal();return}const d=b.dataset;
+$('modal').addEventListener('click',e=>{const cb=e.target.closest('[data-claim]');if(cb){claimQ(cb.dataset.claim);return}const b=e.target.closest('button[data-act]');if(!b){if(e.target===$('modal')&&modalKind!=='result'&&modalKind!=='intro')closeModal();return}const d=b.dataset;
  switch(d.act){case'close':closeModal();break;case'craft':craft(d.id);break;case'plant':plant(+d.i,d.s);closeModal();break;
   case'buy':if(S.star>=+d.p){S.star-=+d.p;S.inv[d.k]++;save();openShop()}break;
   case'sell':if(S.inv[d.k]>0){S.inv[d.k]--;S.star+=+d.p;save();openShop()}break;
@@ -381,6 +446,8 @@ $('modal').addEventListener('click',e=>{const b=e.target.closest('button[data-ac
   case'intro':S.intro=1;save();closeModal();break;case'reset':S=fresh();S.intro=1;go('island');IS.P.x=10*T+24;IS.P.y=6*T+24;save();closeModal();toast('새 섬에서 다시 시작해요');break}
 });
 $('bagBtn').addEventListener('click',()=>{if(!modalOpen)openBag()});
+function openInfo(){openModal(`<h2>섬 정보</h2><h3>내 섬</h3>${$('lvl').innerHTML}<h3>오늘의 의뢰</h3>${$('quests').innerHTML}<h3>테마 구역</h3>${$('zones').innerHTML}<div class="btns">${close}</div>`,'info')}
+$('infoBtn').addEventListener('click',()=>{if(!modalOpen)openInfo()});
 $('cancelBtn').addEventListener('click',cancelPlace);
 $('quitBtn').addEventListener('click',()=>{if(modalOpen)return;if(scene==='exp')endExp(false,'quit');else if(scene==='cup'){go('island');toast('바람컵에서 나왔어요')}});
 $('resetBtn').addEventListener('click',()=>openModal(`<h2>처음부터 다시 할까요?</h2><p class="who">섬, 가방, 재화가 모두 처음 상태로 돌아가요.</p><div class="btns">${close}<button data-act="reset" type="button">다시 시작</button></div>`));
@@ -474,12 +541,12 @@ function drawExp(t){
  for(const f of X.fx){if(f.k==='ring'){cx.strokeStyle=f.col;cx.globalAlpha=Math.max(0,f.life*3);cx.lineWidth=4;circ(f.x,f.y,f.r);cx.stroke();cx.globalAlpha=1}else{cx.globalAlpha=Math.min(1,f.life*2);label(f.t,f.x,f.y,16,f.col==='#fff'?'#12304a':'#12304a',f.col);cx.globalAlpha=1}}
  // fog
  const k=X.t/X.dur,g=cx.createRadialGradient(480,300,Math.max(60,420-k*300),480,300,620);g.addColorStop(0,'rgba(90,90,100,0)');g.addColorStop(1,`rgba(70,70,80,${.35+k*.5})`);cx.fillStyle=g;cx.fillRect(0,0,W,H);
- // hud
- for(let i=0;i<X.max;i++){const x=24+i*30,y=28;cx.fillStyle=i<X.hp?'#ff5d7a':'rgba(255,255,255,.35)';cx.beginPath();cx.moveTo(x,y+9);cx.bezierCurveTo(x-14,y-2,x-8,y-14,x,y-5);cx.bezierCurveTo(x+8,y-14,x+14,y-2,x,y+9);cx.fill()}
- const left=Math.max(0,X.dur-X.t);cx.fillStyle='rgba(18,48,74,.6)';rr(380,14,200,26,13);cx.fill();cx.fillStyle=left<20?'#ff8a7a':'#ffcf3a';rr(380,14,200*left/X.dur,26,13);cx.fill();label(`잿안개까지 ${Math.ceil(left)}초`,480,28,16,'#12304a');
- const bag=Object.entries(X.bag).filter(([,v])=>v);let bx=W-20;cx.textAlign='right';for(let i=bag.length-1;i>=0;i--){const[k,v]=bag[i];label('×'+v,bx-12,30,16);item(k,bx-40,28,.8);bx-=68}
- label(`별조각 +${X.stars}`,W-60,60,15);
- if(X.t<6)label('행동 버튼: 밀치기 · 재료 캐기',480,H-30,18,'#12304a');
+ hud();
+ for(let i=0;i<X.max;i++){const x=26+i*28,y=24;cx.fillStyle=i<X.hp?'#ff5d7a':'rgba(255,255,255,.35)';cx.beginPath();cx.moveTo(x,y+9);cx.bezierCurveTo(x-14,y-2,x-8,y-14,x,y-5);cx.bezierCurveTo(x+8,y-14,x+14,y-2,x,y+9);cx.fill()}
+ label(`별조각 +${X.stars}`,VW-16,26,16,'#12304a','#ffffff','right');
+ const left=Math.max(0,X.dur-X.t),bw=Math.min(280,VW-40),b0=(VW-bw)/2;cx.fillStyle='rgba(18,48,74,.6)';rr(b0,46,bw,24,12);cx.fill();cx.fillStyle=left<20?'#ff8a7a':'#ffcf3a';rr(b0,46,Math.max(24,bw*left/X.dur),24,12);cx.fill();label(`잿안개까지 ${Math.ceil(left)}초`,VW/2,58,15,'#12304a');
+ let bx=18;for(const[k,v]of Object.entries(X.bag)){if(!v)continue;item(k,bx+12,92,.8);label('×'+v,bx+38,94,15);bx+=64}
+ if(X.t<6)label('밀치기로 적을 밀고 재료를 캐요',VW/2,128,17,'#12304a');
 }
 function drawNode(n,t){const sx=n.shake>0?Math.sin(t*80)*3:0,x=n.x+sx,y=n.y;shadow(x,y+12,18);
  if(n.type==='wood'){cx.fillStyle='#7a4a2a';cx.fillRect(x-4,y-10,8,22);cx.fillStyle='#3f7d4a';circ(x,y-22,18);cx.fill();cx.fillStyle='#55a05e';circ(x-5,y-27,11);cx.fill()}
@@ -564,22 +631,22 @@ function drawCup(t){
   for(const tl of K.tiles){if(tl.s===2)continue;const j=tl.s===1?Math.sin(t*60+tl.c)*2.5:0,x=TX+tl.c*TS+2+j,y=TY+tl.r*TS+2;const base=(tl.c+tl.r)%2?'#ffe08a':'#ffd166',top=tl.s===1?shade('#ff9a7a',(tl.t/.9)*.2):base;
    cx.fillStyle=shade(tl.s===1?'#ff9a7a':base,-.25);rr(x,y+8,TS-4,TS-4,12);cx.fill();cx.fillStyle=top;rr(x,y,TS-4,TS-4,12);cx.fill();cx.fillStyle='rgba(255,255,255,.35)';rr(x+6,y+5,TS-26,8,4);cx.fill()}
   const sp=K.rs.slice().sort((a,b)=>a.y-b.y);sp.filter(p=>p.fall).forEach(p=>drawRacer(p,t));sp.filter(p=>!p.fall).forEach(p=>drawRacer(p,t));
-  label(`1라운드 · 떨어지는 타일   생존 ${K.rs.filter(p=>p.alive).length}/8 (4명 남으면 끝)`,480,36,18,'#12304a');
-  if(K.phase==='play'&&K.t<5)label('행동 버튼: 점프',480,H-22,18,'#12304a')}
+  hud();label(`1라운드 떨어지는 타일 · 생존 ${K.rs.filter(p=>p.alive).length}/8`,VW/2,30,18,'#12304a');label('4명이 남으면 결승',VW/2,54,14,'#12304a');
+  if(K.phase==='play'&&K.t<5)label('멈추면 떨어져요 · 점프로 구멍을 건너요',VW/2,VH-24,16,'#12304a')}
  else{
   cx.fillStyle='#8fb5d6';ell(480,350,232,150);cx.fill();cx.fillStyle='#ffffff';circ(480,320,230);cx.fill();cx.fillStyle='#eaf5ff';circ(480,320,170);cx.fill();cx.fillStyle='#ffffff';circ(480,320,110);cx.fill();
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2;cx.fillStyle='#ffffff';circ(480+Math.cos(a)*226,320+Math.sin(a)*226,22);cx.fill()}
   const sp=K.rs.filter(p=>p.alive).sort((a,b)=>a.y-b.y);sp.forEach(p=>drawRacer(p,t));
   const c=K.crown;if(c.h){cx.save();cx.translate(c.h.x,c.h.y-c.h.z-48);hat('crown',0,0,22);cx.restore()}else{cx.fillStyle='rgba(255,207,58,.35)';circ(c.x,c.y-10,22+Math.sin(t*5)*3);cx.fill();cx.save();cx.translate(c.x,c.y-14+Math.sin(t*3)*4);hat('crown',0,0,26);cx.restore()}
-  label(`결승 · 구름 왕관 잡기   ${Math.max(0,Math.ceil(30-K.t))}초`,480,36,18,'#12304a');
+  hud();label(`결승 왕관 잡기 · ${Math.max(0,Math.ceil(30-K.t))}초`,VW/2,30,18,'#12304a');
   K.rs.filter(p=>p.alive).sort((a,b)=>b.score-a.score).forEach((p,i)=>{cx.fillStyle='rgba(18,48,74,.6)';rr(16,60+i*30,150,26,13);cx.fill();cx.fillStyle=p.col;circ(32,73+i*30,8);cx.fill();cx.font=`15px ${FONT}`;cx.textAlign='left';cx.fillStyle='#fff';cx.fillText(`${p.name}  ${p.score.toFixed(1)}초`,46,74+i*30)});
-  if(K.phase==='play'&&K.t<5)label('행동 버튼: 대시 · 왕관 든 친구에게 부딪혀 빼앗기',480,H-22,18,'#12304a')}
- if(K.phase==='count'){cx.fillStyle='rgba(18,48,74,.25)';cx.fillRect(0,0,W,H);label(String(Math.ceil(K.cd)),480,300,96,'#ff6b4a');label(K.round===1?'떨어지는 타일':'결승: 구름 왕관 잡기',480,380,28,'#12304a')}
+  if(K.phase==='play'&&K.t<5)label('대시로 왕관 든 친구에게 부딪혀요',VW/2,VH-24,16,'#12304a')}
+ if(K.phase==='count'){hud();cx.fillStyle='rgba(18,48,74,.25)';cx.fillRect(0,0,VW,VH);label(String(Math.ceil(K.cd)),VW/2,VH/2-20,96,'#ff6b4a');label(K.round===1?'떨어지는 타일':'결승: 구름 왕관 잡기',VW/2,VH/2+60,28,'#12304a')}
 }
 
 /* ---------- scenes ---------- */
 let scene='island';
-function go(s){scene=s;if(s!=='island')cancelPlace();$('quitBtn').hidden=s==='island';$('bagBtn').hidden=s!=='island';$('quitBtn').textContent=s==='exp'?'원정 그만두기':'바람컵 나가기';$('where').textContent={island:'내 섬',exp:'원정 · 잿안개 해역',cup:'바람컵'}[s]}
+function go(s){scene=s;camSnap=true;if(s!=='island')cancelPlace();$('quitBtn').hidden=s==='island';$('bagBtn').hidden=s!=='island';$('quitBtn').textContent=s==='exp'?'원정 그만두기':'바람컵 나가기';$('infoBtn').hidden=s!=='island';$('where').textContent={island:'내 섬',exp:'원정 · 잿안개 해역',cup:'바람컵'}[s]}
 function act(){if(scene==='island')islandAction();else if(scene==='exp')expAction();else if(scene==='cup')cupAction()}
 function actLabel(){if(scene==='island'){if(IS.placing!=null)return'놓기';const t=islandTarget();return t?t.a:'행동'}
  if(scene==='exp')return X&&hyp(X.P.x-BAL.x,X.P.y-BAL.y)<56&&X.t>=15?'귀환':'밀치기';if(scene==='cup')return K&&K.round===2?'대시':'점프';return'행동'}
@@ -587,14 +654,16 @@ let last=performance.now(),lastLbl='';
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
  try{
  if(!modalOpen){if(scene==='island')islandUpdate(dt);else if(scene==='exp'&&X&&!X.over)expUpdate(dt);else if(scene==='cup'&&K&&K.phase!=='done')cupUpdate(dt)}
- cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+ const tg=scene==='island'?IS.P:scene==='exp'&&X?X.P:scene==='cup'&&K?(K.rs.find(p=>p.me&&p.alive&&!p.fall)||(K.round===2?{x:480,y:320}:{x:480,y:300})):{x:480,y:300};
+ camFollow(tg.x,tg.y,camSnap);camSnap=false;
+ hud();cx.clearRect(0,0,VW,VH);world();
  if(scene==='island')drawIsland(t);else if(scene==='exp')drawExp(t);else drawCup(t);
- if(joy&&!modalOpen){cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=3;circ(joy.ox,joy.oy,50);cx.stroke();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.min(50,hyp(dx,dy))/(hyp(dx,dy)||1);cx.fillStyle='rgba(255,255,255,.6)';circ(joy.ox+dx*l,joy.oy+dy*l,20);cx.fill()}
+ hud();if(joy&&!modalOpen){cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=3;circ(joy.ox,joy.oy,50);cx.stroke();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.min(50,hyp(dx,dy))/(hyp(dx,dy)||1);cx.fillStyle='rgba(255,255,255,.6)';circ(joy.ox+dx*l,joy.oy+dy*l,20);cx.fill()}
  const lb=actLabel();if(lb!==lastLbl){$('act').textContent=lb;lastLbl=lb}
  }catch(err){console.error(err)}
  requestAnimationFrame(frame)}
 
-function start(d){S=load(d);ensureQ();ui();go('island');requestAnimationFrame(frame);
+function start(d){fit();S=load(d);ensureQ();ui();go('island');requestAnimationFrame(frame);
  if(!S.intro)openModal(`<h2>표류섬에 온 걸 환영해요</h2><p class="who">하늘에 떠 있는 작은 섬이 당신 거예요. 세 가지를 오가며 섬을 키워요.</p><ul class="help"><li>내 섬: 밭에서 작물을 거두고, 작업대에서 가구를 만들어 놓으면 씨앗빛이 쌓여 섬 레벨이 올라요</li><li>원정: 오른쪽 열기구를 타고 나가 재료를 캐요. 잿안개 생물은 밀쳐서 떨어뜨리세요</li><li>바람컵: 왼쪽 깃발에서 봇 7명과 파티 대전. 토큰으로 모자를 사요</li></ul><p class="who">먼저 왼쪽 아래 밭에 다 자란 구름밀을 거둬 보세요. 나무 4개가 있으니 작업대에서 나무 의자도 만들 수 있어요.</p><div class="btns"><button data-act="intro" type="button">시작하기</button></div>`,'intro')}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
