@@ -9,8 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#8fd3ff,#0e2236);--ink:light-dark(#12304a,#eaf4ff);--card:light-dark(#ffffff,#17324f);--soft:light-dark(#e8f6ff,#21405f);--line:light-dark(#cfe7f7,#2c4d70);--acc:#ff6b4a;--star:#ffcf3a;--ok:light-dark(#2f8a4a,#7fe09a);--no:light-dark(#c2412a,#ff9a85)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#8fd3ff;--ink:#12304a;--card:#ffffff;--soft:#e8f6ff;--line:#cfe7f7;--acc:#ff6b4a;--star:#ffcf3a;--ok:#2f8a4a;--no:#c2412a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e2236;--ink:#eaf4ff;--card:#17324f;--soft:#21405f;--line:#2c4d70;--ok:#7fe09a;--no:#ff9a85}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e2236;--ink:#eaf4ff;--card:#17324f;--soft:#21405f;--line:#2c4d70;--ok:#7fe09a;--no:#ff9a85}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
@@ -204,7 +205,8 @@ const QDEF=[{id:'harvest',k:'섬',n:'작물 3번 수확하기',goal:3},{id:'gath
 const KEY='driftland-demo-v1';
 function fresh(){const now=Date.now();return{v:1,star:100,token:0,sl:0,inv:{wood:4,stone:2,cotton:0,dust:0,wheat:1,berry:0,seedW:3,seedB:1,lunch:0},furn:[],plots:Array.from({length:9},(_,i)=>i===0?{c:'seedW',t0:now-60000}:i===1?{c:'seedB',t0:now-20000}:{c:null,t0:0}),zones:[],hats:[],hat:null,q:null,uid:1,intro:0}}
 function load(d){let s=d&&d.v===1?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(!s||s.v!==1)s=fresh();const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];for(const k in f.inv)if(s.inv[k]===undefined)s.inv[k]=0;return s}
+ if(!s||s.v!==1||!s.inv||typeof s.inv!=='object'||!Array.isArray(s.plots)||s.plots.length<9||!Array.isArray(s.furn))s=fresh();const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];for(const k in f.inv)if(!Number.isFinite(s.inv[k]))s.inv[k]=0;
+ s.furn=s.furn.filter(x=>x&&RID[x.id]&&!RID[x.id].item);if(!Array.isArray(s.hats))s.hats=[];if(!Array.isArray(s.zones))s.zones=[];s.plots.forEach(p=>{if(p.c&&!CROPS[p.c])p.c=null});return s}
 let S=fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}ui()}
 function today(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -216,22 +218,23 @@ function level(){let l=1;for(let i=1;i<LV.length;i++)if(S.sl>=LV[i])l=i+1;return
 function addSL(n){const b=level();S.sl+=n;const a=level();if(a>b)toast(`섬 레벨 ${a}! ${PERK[a]}`)}
 
 /* ---------- ui ---------- */
+function josa(w,a,b){const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('toasts').append(d);setTimeout(()=>d.remove(),2800);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
 function ui(){
  const l=level(),lo=LV[l-1],hi=LV[l]??LV[LV.length-1];
  $('hud').innerHTML=`<span class="chip"><i class="ic-star"></i>별조각 ${S.star}</span><span class="chip"><i class="ic-tok"></i>대전 토큰 ${S.token}</span><span class="chip"><i class="ic-seed"></i>씨앗빛 ${S.sl} · 섬 Lv${l}</span>`;
  $('mini').innerHTML=`<span>별조각 ${S.star}</span><span>토큰 ${S.token}</span><span>섬 Lv${l}</span>`;
- if(modalKind==='info')openInfo();
  const pct=l>=LV.length?100:Math.round((S.sl-lo)/(hi-lo)*100);
  $('lvl').innerHTML=`<div class="t"><b class="k" style="font-size:20px">섬 레벨 ${l}</b> <small>${l>=LV.length?'최고 레벨':`다음 레벨까지 씨앗빛 ${hi-S.sl}`}</small></div><div class="meter"><b style="width:${pct}%"></b></div><small>${l<LV.length?'다음 보상: '+PERK[l+1]:'모든 보상을 받았어요'}</small>`;
  ensureQ();
  $('quests').innerHTML=QDEF.map(q=>{const p=S.q.p[q.id],done=p>=q.goal,c=S.q.c[q.id];return`<div class="q"><div class="t"><span><span class="tag">${q.k}</span>${q.n}</span>${c?'<small>받음</small>':done?`<button data-claim="${q.id}" type="button">받기</button>`:`<small>${p}/${q.goal}</small>`}</div><div class="meter"><b style="width:${p/q.goal*100}%"></b></div></div>`}).join('')+'<small>보상: 각 별조각 40, 씨앗빛 10 · 3개 모두 완료하면 별가루 1</small>';
  $('zones').innerHTML=Object.entries(THEMES).map(([k,t])=>{const n=S.furn.filter(f=>f.placed&&RID[f.id].th===k).length,d=S.zones.includes(k);return`<div class="q"><div class="t"><span>${t.n} 구역</span><small>${d?'완성':`${Math.min(n,3)}/3`}</small></div><div class="meter"><b style="width:${Math.min(n,3)/3*100}%;background:${t.c}"></b></div></div>`}).join('')+'<small>같은 테마 가구 3개를 섬에 놓으면 구역 완성, 씨앗빛 +50</small>';
+ if(modalOpen&&modalKind==='info')openInfo();
 }
 $('quests').addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(b)claimQ(b.dataset.claim)});
 
 let modalOpen=false,modalKind=null;
-function openModal(html,kind){$('modal').innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;$('modal').hidden=false;modalOpen=true;modalKind=kind||null;const f=$('modal').querySelector('button:not([disabled])');if(f)f.focus({preventScroll:true})}
+function openModal(html,kind){const same=modalOpen&&kind&&kind===modalKind,old=$('modal').querySelector('.box'),top=same&&old?old.scrollTop:0;$('modal').innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;$('modal').hidden=false;modalOpen=true;modalKind=kind||null;if(same)$('modal').querySelector('.box').scrollTop=top;else{const f=$('modal').querySelector('button:not([disabled])');if(f)f.focus({preventScroll:true})}}
 function closeModal(){$('modal').hidden=true;modalOpen=false;const k=modalKind;modalKind=null;if(document.activeElement)document.activeElement.blur();if(k==='result')go('island')}
 const close='<button class="alt" data-act="close" type="button">닫기</button>';
 
@@ -239,20 +242,20 @@ const close='<button class="alt" data-act="close" type="button">닫기</button>'
 const keys={};let joy=null;
 addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(modalOpen)closeModal();else if(IS.placing!=null)cancelPlace();return}
- if(modalOpen)return;
- const k=e.key.toLowerCase();keys[k]=true;
- if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
- if((k===' '||k==='e'||k==='enter')&&!e.repeat){e.preventDefault();act()}
+ if(modalOpen||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.code;keys[k]=true;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
+ if((k==='Space'||k==='KeyE'||k==='Enter'||k==='NumpadEnter')&&!e.repeat){e.preventDefault();act()}
 });
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;sj=null;knob.style.transform=''});
 function toLocal(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*VW,y:(e.clientY-r.top)/r.height*VH}}
-cv.addEventListener('pointerdown',e=>{if(modalOpen)return;const p=toLocal(e);joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointerdown',e=>{if(modalOpen||(e.pointerType!=='mouse'&&document.body.dataset.touch))return;const p=toLocal(e);joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(joy&&joy.id===e.pointerId){const p=toLocal(e);joy.x=p.x;joy.y=p.y}});
 const jend=e=>{if(joy&&joy.id===e.pointerId)joy=null};
 cv.addEventListener('pointerup',jend);cv.addEventListener('pointercancel',jend);
 function inputDir(){
- let x=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),y=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+ let x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),y=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
  if(sj&&sj.m>.15){x=sj.x;y=sj.y}
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=hyp(dx,dy);if(l>8){const m=Math.min(1,l/50);x=dx/l*m;y=dy/l*m}}
  const l=hyp(x,y);if(l>1){x/=l;y/=l}return[x,y]}
@@ -326,10 +329,10 @@ function islandTarget(){
  const P=IS.P,px=P.x+P.fx*16,py=P.y+P.fy*16;let best=null,bd=1e9;
  for(const s of ST){const d=hyp(s.x-px,s.y-py);if(d<58&&d<bd){bd=d;best={k:'st',s,v:s.v,a:s.a}}}
  S.plots.forEach((p,i)=>{if(!plotOpen(i))return;const q=plotPos(i),d=hyp(q.tx*T+24-px,q.ty*T+24-py);if(d<34&&d<bd){bd=d;best={k:'plot',i,v:!p.c?'씨앗 심기':growth(p)>=1?'수확하기':'자라는 중',a:!p.c?'심기':growth(p)>=1?'수확':'기다림'}}});
- for(const f of S.furn){if(!f.placed)continue;const d=hyp(f.tx*T+24-px,f.ty*T+24-py);if(d<30&&d<bd){bd=d;best={k:'furn',f,v:RID[f.id].n+' 회수',a:'회수'}}}
+ for(const f of S.furn){if(!f.placed)continue;const d=hyp(f.tx*T+24-px,f.ty*T+24-py);if(d<38&&d<bd){bd=d;best={k:'furn',f,v:RID[f.id].n+' 회수',a:'회수'}}}
  return best}
 function growth(p){if(!p.c)return 0;return clamp((Date.now()-p.t0)/(CROPS[p.c].t*1000),0,1)}
-function plant(i,seed){const p=S.plots[i];if(p.c||S.inv[seed]<1)return;S.inv[seed]--;p.c=seed;p.t0=Date.now();toast(`${CROPS[seed].n}을(를) 심었어요 (${CROPS[seed].t}초)`);save()}
+function plant(i,seed){const p=S.plots[i];if(p.c||S.inv[seed]<1)return;S.inv[seed]--;p.c=seed;p.t0=Date.now();toast(`${josa(CROPS[seed].n,'을','를')} 심었어요 (${CROPS[seed].t}초)`);save()}
 function harvest(i){const p=S.plots[i],c=CROPS[p.c];S.inv[c.out]+=c.y;addSL(3);qAdd('harvest',1);toast(`${c.n} ${c.y}개 수확, 씨앗빛 +3`);p.c=null;p.t0=0;save()}
 function islandAction(){
  if(IS.placing!=null){placeHere();return}
@@ -338,7 +341,7 @@ function islandAction(){
  else if(t.k==='plot'){const p=S.plots[t.i];
   if(!p.c){const has=['seedW','seedB'].filter(s=>S.inv[s]>0);if(!has.length)toast('씨앗이 없어요. 핀의 상점에서 살 수 있어요');else if(has.length===1)plant(t.i,has[0]);else openModal(`<h2>무엇을 심을까요?</h2><p class="who">밭 한 칸에 씨앗 하나</p>${has.map(s=>`<div class="row"><div><b>${ITEMS[s].n}</b> <small>${S.inv[s]}개 · ${CROPS[s].t}초 · 수확 ${CROPS[s].y}개</small></div><button data-act="plant" data-i="${t.i}" data-s="${s}" type="button">심기</button></div>`).join('')}<div class="btns">${close}</div>`)}
   else if(growth(p)>=1)harvest(t.i);else toast(`${CROPS[p.c].n} 자라는 중, ${Math.ceil(CROPS[p.c].t*(1-growth(p)))}초 남음`)}
- else if(t.k==='furn'){t.f.placed=false;toast(`${RID[t.f.id].n}을(를) 가방에 넣었어요`);save()}
+ else if(t.k==='furn'){t.f.placed=false;toast(`${josa(RID[t.f.id].n,'을','를')} 가방에 넣었어요`);save()}
 }
 function placeTile(){const P=IS.P;return{tx:Math.floor((P.x+P.fx*40)/T),ty:Math.floor((P.y+P.fy*40+4)/T)}}
 function tileFree(tx,ty){if(!isIsland(tx,ty))return'섬 밖에는 놓을 수 없어요';if(ST.some(s=>Math.abs(s.tx-tx)<=0&&Math.abs(s.ty-ty)<=0))return'시설 자리예요';
@@ -434,20 +437,20 @@ function openDock(){openModal(`<h2>원정: 잿안개 해역</h2><p class="who">�
  <ul class="help"><li>체력 ${S.inv.lunch>0?'6칸 (도시락 사용)':'5칸'} · 제한 시간 ${level()>=4?105:90}초</li><li>15초가 지나면 열기구에서 행동 버튼으로 귀환해요. 주운 재료를 모두 지켜요</li><li>체력이 다 닳거나 시간이 끝나면 재료 절반만 가지고 돌아와요</li><li>50초쯤 큰 잿안개 덩이가 나타나요. 떨어뜨리면 별가루 2개</li></ul>
  <div class="btns">${close}<button data-act="exp" type="button">출발</button></div>`)}
 function openCup(){openModal(`<h2>바람컵</h2><p class="who">8명이 겨루는 파티 대전 (본편은 16명). 1라운드에서 4명이 살아남으면 결승!</p>
- <ul class="help"><li>1라운드 떨어지는 타일: 밟은 타일은 잠시 뒤 떨어져요. 행동 버튼은 점프</li><li>결승 구름 왕관 잡기: 왕관을 오래 들고 있는 사람이 우승. 행동 버튼은 대시, 왕관 든 사람에 부딪히면 빼앗아요</li><li>보상: 1등 별조각 150, 토큰 30 · 2등 100, 20 · 3~4등 70, 15 · 그 밖 30, 6</li></ul>
+ <ul class="help"><li>1라운드 떨어지는 타일: 밟은 타일은 잠시 뒤 떨어져요. 행동 버튼은 점프</li><li>결승 구름 왕관 잡기: 왕관을 오래 들고 있는 사람이 우승. 행동 버튼은 대시, 왕관 든 사람에 부딪히면 빼앗아요</li><li>보상: 1등 별조각 150, 토큰 30 · 2등 100, 20 · 그 밖의 결승 진출 70, 15 · 1라운드 탈락 30, 6</li></ul>
  <div class="btns">${close}<button data-act="cup" type="button">출전</button></div>`)}
 $('modal').addEventListener('click',e=>{const cb=e.target.closest('[data-claim]');if(cb){claimQ(cb.dataset.claim);return}const b=e.target.closest('button[data-act]');if(!b){if(e.target===$('modal')&&modalKind!=='result'&&modalKind!=='intro')closeModal();return}const d=b.dataset;
  switch(d.act){case'close':closeModal();break;case'craft':craft(d.id);break;case'plant':plant(+d.i,d.s);closeModal();break;
   case'buy':if(S.star>=+d.p){S.star-=+d.p;S.inv[d.k]++;save();openShop()}break;
   case'sell':if(S.inv[d.k]>0){S.inv[d.k]--;S.star+=+d.p;save();openShop()}break;
-  case'hat':{const h=HATS.find(x=>x.id===d.h);if(S.hats.includes(h.id))S.hat=S.hat===h.id?null:h.id;else if(S.token>=h.p){S.token-=h.p;S.hats.push(h.id);S.hat=h.id;toast(`${h.n}를 샀어요`)}save();openShop();break}
+  case'hat':{const h=HATS.find(x=>x.id===d.h);if(S.hats.includes(h.id))S.hat=S.hat===h.id?null:h.id;else if(S.token>=h.p){S.token-=h.p;S.hats.push(h.id);S.hat=h.id;toast(`${josa(h.n,'을','를')} 샀어요`)}save();openShop();break}
   case'claim':claimQ(d.q);openDoc();break;case'place':startPlace(+d.u);break;
   case'exp':closeModal();startExp();break;case'cup':closeModal();startCup();break;
   case'intro':S.intro=1;save();closeModal();break;case'reset':S=fresh();S.intro=1;go('island');IS.P.x=10*T+24;IS.P.y=6*T+24;save();closeModal();toast('새 섬에서 다시 시작해요');break}
 });
 $('bagBtn').addEventListener('click',()=>{if(!modalOpen)openBag()});
 function openInfo(){openModal(`<h2>섬 정보</h2><h3>내 섬</h3>${$('lvl').innerHTML}<h3>오늘의 의뢰</h3>${$('quests').innerHTML}<h3>테마 구역</h3>${$('zones').innerHTML}<div class="btns">${close}</div>`,'info')}
-$('infoBtn').addEventListener('click',()=>{if(!modalOpen)openInfo()});
+$('infoBtn').addEventListener('click',()=>{if(!modalOpen){ui();openInfo()}});
 $('cancelBtn').addEventListener('click',cancelPlace);
 $('quitBtn').addEventListener('click',()=>{if(modalOpen)return;if(scene==='exp')endExp(false,'quit');else if(scene==='cup'){go('island');toast('바람컵에서 나왔어요')}});
 $('resetBtn').addEventListener('click',()=>openModal(`<h2>처음부터 다시 할까요?</h2><p class="who">섬, 가방, 재화가 모두 처음 상태로 돌아가요.</p><div class="btns">${close}<button data-act="reset" type="button">다시 시작</button></div>`));
@@ -480,7 +483,7 @@ function expUpdate(dt){
  // enemies
  for(const e of X.en){e.wob+=dt*6;if(e.fall){e.fall+=dt;continue}
   let dx=P.x-e.x,dy=P.y-e.y,d=hyp(dx,dy)||1;let gx=dx/d,gy=dy/d;
-  const ahead=onGround(e.x+gx*30,e.y+gy*30,8);if(!ahead){let cc=AR[0];gx=(cc.x-e.x)/hyp(cc.x-e.x,cc.y-e.y);gy=(cc.y-e.y)/hyp(cc.x-e.x,cc.y-e.y)}
+  const ahead=onGround(e.x+gx*30,e.y+gy*30,8);if(!ahead){const cc=AR[0],cd=hyp(cc.x-e.x,cc.y-e.y)||1;gx=(cc.x-e.x)/cd;gy=(cc.y-e.y)/cd}
   if(P.fall>0){gx*=.2;gy*=.2}
   const k=e.boss?1.2:2;e.vx+=(gx*e.spd-e.vx)*Math.min(1,dt*k);e.vy+=(gy*e.spd-e.vy)*Math.min(1,dt*k);e.x+=e.vx*dt;e.y+=e.vy*dt;
   if(!onGround(e.x,e.y)){e.fall=.001;if(e.boss){X.stars+=60;X.bag.dust=(X.bag.dust||0)+2;toast('잿안개 덩이를 떨어뜨렸어요! 별가루 2, 별조각 60');}else{X.stars+=6;floatText('퐁! +6',e.x,e.y-20,'#ffcf3a')}}
@@ -614,9 +617,9 @@ function startFinal(){K.round=2;K.phase='count';K.cd=3;K.t=0;K.crown={x:480,y:32
  const f=K.rs.filter(p=>p.alive);f.forEach((p,i)=>{const a=i/f.length*Math.PI*2;Object.assign(p,{x:480+Math.cos(a)*150,y:320+Math.sin(a)*150,vx:0,vy:0,z:0,vz:0,fall:0,score:0,dash:0,cd:0})})}
 function cupResult(){
  let order;if(K.round===2){order=K.rs.filter(p=>p.alive).sort((a,b)=>b.score-a.score)}else{order=K.rs.filter(p=>p.alive).sort(()=>Math.random()-.5)}
- order=order.concat([...K.out].reverse());const place=order.findIndex(p=>p.me)+1;
- const rw=place===1?[150,30]:place===2?[100,20]:place<=4?[70,15]:[30,6];S.star+=rw[0];S.token+=rw[1];save();
- openModal(`<h2>${place===1?'우승!':place+'등'}</h2><p class="who">${place===1?'바람 왕관은 당신 거예요.':place<=4?'결승까지 갔어요. 다음엔 왕관을!':'1라운드에서 떨어졌어요. 타일이 흔들리면 바로 점프!'}</p><div class="rank">${order.map((p,i)=>`<div class="${p.me?'me':''}"><span>${i+1}. ${p.name}</span><span>${K.round===2&&i<K.rs.filter(x=>x.alive).length?p.score.toFixed(1)+'초':'1라운드 탈락'}</span></div>`).join('')}</div><p>별조각 +${rw[0]} · 대전 토큰 +${rw[1]}</p><div class="btns"><button data-act="close" type="button">섬으로</button></div>`,'result');
+ order=order.concat([...K.out].reverse());const place=order.findIndex(p=>p.me)+1,fin=K.round===2&&K.rs.find(p=>p.me).alive;
+ const rw=place===1?[150,30]:place===2?[100,20]:fin?[70,15]:[30,6];S.star+=rw[0];S.token+=rw[1];save();
+ openModal(`<h2>${place===1?'우승!':place+'등'}</h2><p class="who">${place===1?'바람 왕관은 당신 거예요.':fin?'결승까지 갔어요. 다음엔 왕관을!':'1라운드에서 떨어졌어요. 타일이 흔들리면 바로 점프!'}</p><div class="rank">${order.map((p,i)=>`<div class="${p.me?'me':''}"><span>${i+1}. ${p.name}</span><span>${K.round===2&&i<K.rs.filter(x=>x.alive).length?p.score.toFixed(1)+'초':'1라운드 탈락'}</span></div>`).join('')}</div><p>별조각 +${rw[0]} · 대전 토큰 +${rw[1]}</p><div class="btns"><button data-act="close" type="button">섬으로</button></div>`,'result');
  K.phase='done'}
 function drawRacer(p,t){if(p.fall){const s=Math.max(0,1-p.fall/.8);if(s<=0)return;blob(p.x,p.y+p.fall*80,p.r,p.col,{sc:s,alpha:s,noShadow:true,hat:p.me?S.hat:null});return}
  shadow(p.x,p.y+p.r*.85,p.r*(1-Math.min(.5,p.z/200)));
